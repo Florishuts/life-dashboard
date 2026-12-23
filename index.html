@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <title>Life dashboard</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <!-- Privacyslot: de browser mag alleen praten met deze site zelf en met de kaartserver. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://tiles.openfreemap.org; img-src 'self' data: blob:; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="description" content="Mijn persoonlijke dashboard met kaart">
+  <meta name="theme-color" content="#2b3044">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Dashboard">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main>
+    <section id="view-kaart" class="view" aria-label="Kaart">
+      <div id="map"></div>
+      <div id="rail" class="rail" role="group" aria-label="Tonen op de kaart"></div>
+      <button id="open-data" class="square-btn" type="button" aria-label="Mijn gegevens: exporteren en importeren"></button>
+      <p id="hint" class="hint">Tik op de kaart om een plek toe te voegen</p>
+      <p id="map-error" class="map-error" role="status" hidden></p>
+    </section>
+    <section id="view-vandaag" class="view empty" aria-label="Vandaag" hidden>
+      <h1>Vandaag</h1><p>Dit tabblad is nog leeg.</p>
+    </section>
+    <section id="view-doelen" class="view empty" aria-label="Doelen" hidden>
+      <h1>Doelen</h1><p>Dit tabblad is nog leeg.</p>
+    </section>
+    <section id="view-geld" class="view empty" aria-label="Geld" hidden>
+      <h1>Geld</h1><p>Dit tabblad is nog leeg.</p>
+    </section>
+  </main>
+
+  <!-- Paneel voor een plek toevoegen of bewerken -->
+  <section id="sheet-form" class="sheet" role="dialog" aria-labelledby="form-title" hidden>
+    <header><h2 id="form-title">Nieuwe plek</h2><button class="close" type="button" data-close aria-label="Sluiten"></button></header>
+    <form id="place-form" novalidate>
+      <label for="f-name">Naam</label>
+      <input id="f-name" type="text" maxlength="80" autocomplete="off" enterkeyhint="done" aria-describedby="f-error">
+      <p id="f-error" class="field-error" role="alert" hidden>Geef de plek een naam.</p>
+      <fieldset>
+        <legend>Categorie</legend>
+        <div id="f-categories" class="cat-grid"></div>
+      </fieldset>
+      <label for="f-note">Notitie</label>
+      <textarea id="f-note" rows="2" maxlength="2000"></textarea>
+      <button class="btn primary" type="submit">Plek opslaan</button>
+    </form>
+  </section>
+
+  <!-- Paneel met de details van een plek -->
+  <section id="sheet-detail" class="sheet" role="dialog" aria-labelledby="d-name" hidden>
+    <header><div id="d-icon"></div><div class="d-head"><h2 id="d-name"></h2><p id="d-cat"></p></div><button class="close" type="button" data-close aria-label="Sluiten"></button></header>
+    <p id="d-note" class="note"></p>
+    <button id="d-keep" class="btn primary" type="button">Bewaar als mijn plek</button>
+    <div id="d-own" class="row">
+      <button id="d-edit" class="btn" type="button">Bewerken</button>
+      <button id="d-delete" class="btn danger" type="button">Verwijderen</button>
+    </div>
+  </section>
+
+  <!-- Legenda -->
+  <section id="sheet-legend" class="sheet" role="dialog" aria-labelledby="legend-title" hidden>
+    <header><h2 id="legend-title">Legenda</h2><button class="close" type="button" data-close aria-label="Sluiten"></button></header>
+    <p class="quiet">Tik op een regel om die op de kaart te tonen of te verbergen.</p>
+    <h3>Mijn plekken</h3>
+    <div id="legend-mine" class="legend"></div>
+    <h3>In de stad</h3>
+    <div id="legend-public" class="legend"></div>
+    <div class="row">
+      <button id="show-all" class="btn" type="button">Alles tonen</button>
+      <button id="hide-all" class="btn" type="button">Alles verbergen</button>
+    </div>
+  </section>
+
+  <!-- Paneel met exporteren en importeren -->
+  <section id="sheet-data" class="sheet" role="dialog" aria-labelledby="data-title" hidden>
+    <header><h2 id="data-title">Mijn gegevens</h2><button class="close" type="button" data-close aria-label="Sluiten"></button></header>
+    <p id="data-count"></p>
+    <p class="quiet">Je plekken staan alleen in deze browser, op dit apparaat. Maak af en toe een export als reservekopie, of om ze naar een ander apparaat over te zetten.</p>
+    <div id="data-main" class="stack">
+      <button id="export" class="btn primary" type="button">Exporteren</button>
+      <button id="import" class="btn" type="button">Importeren</button>
+      <input id="import-file" type="file" accept=".json,application/json" hidden>
+    </div>
+    <div id="data-choice" class="stack" hidden>
+      <p id="choice-text"></p>
+      <button id="import-merge" class="btn primary" type="button">Toevoegen aan mijn plekken</button>
+      <button id="import-replace" class="btn danger" type="button">Alles vervangen</button>
+      <button id="import-cancel" class="btn" type="button">Annuleren</button>
+    </div>
+  </section>
+
+  <div id="toast" class="toast" role="status" hidden><span></span><button type="button" hidden></button></div>
+
+  <nav class="tabs" aria-label="Tabbladen">
+    <span id="clock" class="clock"></span>
+    <button type="button" data-tab="kaart"></button>
+    <button type="button" data-tab="vandaag"></button>
+    <button type="button" data-tab="doelen"></button>
+    <button type="button" data-tab="geld"></button>
+  </nav>
+  <noscript>Zet JavaScript aan om dit dashboard te gebruiken.</noscript>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
