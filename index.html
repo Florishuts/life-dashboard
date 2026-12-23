@@ -28,14 +28,45 @@
       <p id="hint" class="hint">Tik op de kaart om een plek toe te voegen</p>
       <p id="map-error" class="map-error" role="status" hidden></p>
     </section>
-    <section id="view-vandaag" class="view empty" aria-label="Vandaag" hidden>
-      <h1>Vandaag</h1><p>Dit tabblad is nog leeg.</p>
+    <section id="view-vandaag" class="view page" aria-label="Vandaag" hidden>
+      <div class="page-in">
+        <header class="page-head"><div><h1 id="today-title">Vandaag</h1><p id="today-sub" class="quiet"></p></div><button class="square data-btn" type="button" aria-label="Mijn gegevens: exporteren en importeren"></button></header>
+        <form id="task-quick" class="quick" novalidate>
+          <input id="t-new" type="text" maxlength="120" autocomplete="off" enterkeyhint="done" aria-label="Nieuwe taak voor vandaag" placeholder="Wat ga je vandaag doen?">
+          <button class="btn primary" type="submit">Toevoegen</button>
+        </form>
+        <div class="cols">
+          <div><h2>Taken</h2><ul id="tasks-today" class="list"></ul></div>
+          <div>
+            <h2>Morgen</h2><ul id="tasks-later" class="list"></ul>
+            <h2>In het kort</h2><div id="brief" class="list"></div>
+          </div>
+        </div>
+      </div>
     </section>
-    <section id="view-doelen" class="view empty" aria-label="Doelen" hidden>
-      <h1>Doelen</h1><p>Dit tabblad is nog leeg.</p>
+    <section id="view-doelen" class="view page" aria-label="Doelen" hidden>
+      <div class="page-in">
+        <header class="page-head"><div><h1>Doelen</h1><p id="goals-sub" class="quiet"></p></div><button class="square data-btn" type="button" aria-label="Mijn gegevens: exporteren en importeren"></button></header>
+        <button id="goal-add" class="btn primary" type="button">Doel toevoegen</button>
+        <ul id="goals" class="goals"></ul>
+        <div id="goals-done-box"><h2>Gehaald</h2><ul id="goals-done" class="goals"></ul></div>
+      </div>
     </section>
-    <section id="view-geld" class="view empty" aria-label="Geld" hidden>
-      <h1>Geld</h1><p>Dit tabblad is nog leeg.</p>
+    <section id="view-geld" class="view page" aria-label="Geld" hidden>
+      <div class="page-in">
+        <header class="page-head"><div class="month"><button id="month-prev" class="square" type="button" aria-label="Vorige maand">‹</button><h1 id="month-title"></h1><button id="month-next" class="square" type="button" aria-label="Volgende maand">›</button></div><button class="square data-btn" type="button" aria-label="Mijn gegevens: exporteren en importeren"></button></header>
+        <div class="cols">
+          <div>
+            <p id="money-label" class="quiet"></p>
+            <p id="money-big" class="money-big"></p>
+            <div id="money-meter"></div>
+            <dl class="sums"><div><dt>Inkomsten</dt><dd id="sum-in"></dd></div><div><dt>Uitgaven</dt><dd id="sum-out"></dd></div></dl>
+            <div class="row"><button id="entry-add" class="btn primary" type="button">Bedrag toevoegen</button><button id="budget-open" class="btn" type="button">Budget instellen</button></div>
+            <div id="spend-box"><h2>Waar het heen ging</h2><ul id="spend" class="spend"></ul></div>
+          </div>
+          <div><h2>Alle bedragen</h2><ul id="entries" class="list"></ul></div>
+        </div>
+      </div>
     </section>
   </main>
 
@@ -81,11 +112,62 @@
     </div>
   </section>
 
+  <section id="sheet-task" class="sheet" role="dialog" aria-labelledby="task-title" hidden>
+    <header><h2 id="task-title">Taak bewerken</h2><button class="close" type="button" data-close aria-label="Sluiten"></button></header>
+    <form id="task-form" novalidate>
+      <label for="t-title">Taak</label>
+      <input id="t-title" type="text" maxlength="120" autocomplete="off">
+      <p class="field-error" role="alert" hidden>Vul een taak in.</p>
+      <div class="pair"><div><label for="t-day">Dag</label><input id="t-day" type="date"></div><div><label for="t-time">Tijd (mag leeg)</label><input id="t-time" type="time"></div></div>
+      <button class="btn primary" type="submit">Taak opslaan</button>
+      <button class="btn danger" type="button" data-remove="tasks">Verwijderen</button>
+    </form>
+  </section>
+  <section id="sheet-goal" class="sheet" role="dialog" aria-labelledby="goal-title" hidden>
+    <header><h2 id="goal-title"></h2><button class="close" type="button" data-close aria-label="Sluiten"></button></header>
+    <form id="goal-form" novalidate>
+      <label for="g-title">Doel</label>
+      <input id="g-title" type="text" maxlength="120" autocomplete="off" placeholder="Bijvoorbeeld: boeken lezen">
+      <p class="field-error" role="alert" hidden>Vul een doel in.</p>
+      <div class="pair"><div><label for="g-target">Aantal</label><input id="g-target" type="number" inputmode="numeric" min="1" max="1000000" step="1"></div><div><label for="g-unit">Wat tel je?</label><input id="g-unit" type="text" maxlength="30" autocomplete="off" placeholder="boeken"></div></div>
+      <p class="quiet small">Is het iets wat je één keer doet? Laat het aantal dan op 1 staan.</p>
+      <div class="pair"><div><label for="g-progress">Al gedaan</label><input id="g-progress" type="number" inputmode="numeric" min="0" max="1000000" step="1"></div><div><label for="g-deadline">Klaar op (mag leeg)</label><input id="g-deadline" type="date"></div></div>
+      <label for="g-note">Notitie</label>
+      <textarea id="g-note" rows="2" maxlength="2000"></textarea>
+      <button class="btn primary" type="submit">Doel opslaan</button>
+      <button class="btn danger" type="button" data-remove="goals">Verwijderen</button>
+    </form>
+  </section>
+  <section id="sheet-entry" class="sheet" role="dialog" aria-labelledby="entry-title" hidden>
+    <header><h2 id="entry-title"></h2><button class="close" type="button" data-close aria-label="Sluiten"></button></header>
+    <form id="entry-form" novalidate>
+      <fieldset class="seg"><legend class="sr">Soort</legend><label><input type="radio" name="e-type" value="uit"><span>Uitgave</span></label><label><input type="radio" name="e-type" value="in"><span>Inkomst</span></label></fieldset>
+      <label for="e-amount">Bedrag in euro</label>
+      <input id="e-amount" type="text" inputmode="decimal" maxlength="14" autocomplete="off" placeholder="12,50">
+      <p class="field-error" role="alert" hidden>Vul een bedrag in, zoals 12,50.</p>
+      <label for="e-title">Omschrijving (mag leeg)</label>
+      <input id="e-title" type="text" maxlength="120" autocomplete="off">
+      <div class="pair"><div id="e-cat-box"><label for="e-category">Categorie</label><select id="e-category"></select></div><div><label for="e-day">Datum</label><input id="e-day" type="date"></div></div>
+      <button class="btn primary" type="submit">Bedrag opslaan</button>
+      <button class="btn danger" type="button" data-remove="entries">Verwijderen</button>
+    </form>
+  </section>
+  <section id="sheet-budget" class="sheet" role="dialog" aria-labelledby="budget-title" hidden>
+    <header><h2 id="budget-title">Maandbudget</h2><button class="close" type="button" data-close aria-label="Sluiten"></button></header>
+    <form id="budget-form" novalidate>
+      <p class="quiet">Hoeveel wil je per maand hoogstens uitgeven? Dit geldt voor elke maand. Laat het leeg als je geen budget wilt.</p>
+      <label for="b-amount">Budget in euro</label>
+      <input id="b-amount" type="text" inputmode="decimal" maxlength="14" autocomplete="off" placeholder="800">
+      <p class="field-error" role="alert" hidden>Vul een bedrag in, zoals 800.</p>
+      <button class="btn primary" type="submit">Budget opslaan</button>
+    </form>
+  </section>
+
   <!-- Paneel met exporteren en importeren -->
   <section id="sheet-data" class="sheet" role="dialog" aria-labelledby="data-title" hidden>
     <header><h2 id="data-title">Mijn gegevens</h2><button class="close" type="button" data-close aria-label="Sluiten"></button></header>
     <p id="data-count"></p>
-    <p class="quiet">Je plekken staan alleen in deze browser, op dit apparaat. Maak af en toe een export als reservekopie, of om ze naar een ander apparaat over te zetten.</p>
+    <p class="quiet">Alles staat alleen in deze browser, op dit apparaat. Maak af en toe een export als reservekopie, of om alles naar een ander apparaat over te zetten.</p>
     <div id="data-main" class="stack">
       <button id="export" class="btn primary" type="button">Exporteren</button>
       <button id="import" class="btn" type="button">Importeren</button>
@@ -93,8 +175,8 @@
     </div>
     <div id="data-choice" class="stack" hidden>
       <p id="choice-text"></p>
-      <button id="import-merge" class="btn primary" type="button">Toevoegen aan mijn plekken</button>
-      <button id="import-replace" class="btn danger" type="button">Alles vervangen</button>
+      <button id="import-merge" class="btn primary" type="button">Toevoegen aan wat ik heb</button>
+      <button id="import-replace" class="btn danger" type="button">Vervangen</button>
       <button id="import-cancel" class="btn" type="button">Annuleren</button>
     </div>
   </section>

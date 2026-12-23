@@ -1,7 +1,7 @@
 // Zorgt dat de app ook opent zonder internet. Bewaart alleen de bestanden van de app, nooit je plekken.
-const CACHE = 'life-dashboard-app-v1';
+const CACHE = 'life-dashboard-app-v2';
 const FILES = [
-  './', 'css/style.css', 'js/app.js', 'js/icons.js', 'js/map-style.js', 'js/store.js', 'manifest.webmanifest',
+  './', 'css/style.css', 'js/app.js', 'js/icons.js', 'js/map-style.js', 'js/pages.js', 'js/store.js', 'manifest.webmanifest',
   'icons/icon-192.png', 'vendor/maplibre/maplibre-gl.mjs', 'vendor/maplibre/maplibre-gl-worker.mjs', 'vendor/maplibre/maplibre-gl.css',
   'vendor/fonts/barlow-latin-500-normal.woff2', 'vendor/fonts/barlow-latin-700-normal.woff2',
   'vendor/fonts/barlow-condensed-latin-700-normal.woff2'

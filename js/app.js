@@ -2,6 +2,7 @@ import * as maplibregl from '../vendor/maplibre/maplibre-gl.mjs';
 import { mapStyle } from './map-style.js';
 import { CATEGORIES, PUBLIC, PIN, categoryOf, kindOf, icon, badge, pinSvg } from './icons.js';
 import * as store from './store.js';
+import { initPages } from './pages.js';
 
 const $ = (id) => document.getElementById(id);
 const AMSTERDAM = { center: [4.8925, 52.3715], zoom: 14.6, pitch: 50, bearing: -14 };
@@ -26,13 +27,17 @@ function saveHidden() {
 }
 
 // ---------- Opslaan ----------
-function commit(next) {
+function trySave(run) {
   try {
-    store.save(next);
+    run();
+    return true;
   } catch {
     toast('Opslaan is niet gelukt. De opslag van je browser is vol of staat uit.');
     return false;
   }
+}
+function commit(next) {
+  if (!trySave(() => store.save(next))) return false;
   places = next;
   render();
   return true;
@@ -61,7 +66,9 @@ function showTab(name) {
     if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
     $(`view-${b.dataset.tab}`).hidden = !on;
   }
+  document.body.dataset.view = name;
   closeSheets();
+  pages.render();
   if (name === 'kaart') map?.resize();
 }
 for (const b of tabButtons) {
@@ -219,8 +226,6 @@ function render() {
   renderLegend();
   renderMarkers();
   $('hint').hidden = places.length > 0;
-  $('data-count').textContent = places.length === 1 ? 'Je hebt 1 plek opgeslagen.' : `Je hebt ${places.length} plekken opgeslagen.`;
-  $('export').disabled = places.length === 0;
 }
 
 // ---------- Plek toevoegen en bewerken ----------
@@ -346,15 +351,30 @@ function showImportChoice(on) {
   $('data-choice').hidden = !on;
   $('data-main').hidden = on;
 }
-$('open-data').append(icon('data'));
-$('open-data').addEventListener('click', () => {
-  closeSheets();
-  render();
-  showImportChoice(false);
-  openSheet('sheet-data');
-});
+const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+function describe(parts) {
+  const words = [];
+  if (parts.places?.length) words.push(count(parts.places.length, 'plek', 'plekken'));
+  if (parts.tasks?.length) words.push(count(parts.tasks.length, 'taak', 'taken'));
+  if (parts.goals?.length) words.push(count(parts.goals.length, 'doel', 'doelen'));
+  if (parts.entries?.length) words.push(count(parts.entries.length, 'bedrag', 'bedragen'));
+  if (parts.budget) words.push('een maandbudget');
+  return words.length > 1 ? `${words.slice(0, -1).join(', ')} en ${words.at(-1)}` : words[0] ?? '';
+}
+for (const b of [$('open-data'), ...document.querySelectorAll('.data-btn')]) {
+  b.append(icon('data'));
+  b.addEventListener('click', () => {
+    closeSheets();
+    render();
+    const have = describe({ places, ...pages.life() });
+    $('data-count').textContent = have ? `Je hebt ${have} opgeslagen.` : 'Je hebt nog niets opgeslagen.';
+    $('export').disabled = !have;
+    showImportChoice(false);
+    openSheet('sheet-data');
+  });
+}
 $('export').addEventListener('click', async () => {
-  const file = store.toFile(places);
+  const file = store.toFile(places, pages.life());
   // Op een telefoon opent dit het deelmenu; anders wordt het bestand gedownload.
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }
@@ -375,33 +395,41 @@ $('import-file').addEventListener('change', async (e) => {
   if (!file) return;
   try {
     if (file.size > 10_000_000) throw new Error('Dit bestand is te groot voor een export van dit dashboard.');
-    const result = store.parseFile(await file.text());
-    if (!result.places.length) throw new Error('Er staan geen bruikbare plekken in dit bestand.');
-    pendingImport = result.places;
-    const n = result.places.length;
-    $('choice-text').textContent = `Dit bestand bevat ${n} ${n === 1 ? 'plek' : 'plekken'}.` +
-      (result.skipped ? ` ${result.skipped} ongeldige of dubbele overgeslagen.` : '') + ' Wat wil je doen?';
-    if (places.length) showImportChoice(true); else finishImport(pendingImport);
+    const { parts, skipped } = store.parseFile(await file.text());
+    const has = describe(parts);
+    if (!has) throw new Error('Er staan geen bruikbare gegevens in dit bestand.');
+    pendingImport = parts;
+    $('choice-text').textContent = `Dit bestand bevat ${has}.` +
+      (skipped ? ` ${count(skipped, 'ongeldig of dubbel onderdeel is', 'ongeldige of dubbele onderdelen zijn')} overgeslagen.` : '') +
+      ' Wat wil je doen? Bij Vervangen verdwijnt wat je nu hebt van de soorten die in het bestand staan.';
+    if (describe({ places, ...pages.life() })) showImportChoice(true); else finishImport('merge');
   } catch (err) {
     toast(err.message);
   }
 });
-function finishImport(next) {
-  const before = places;
+function finishImport(mode) {
+  const parts = pendingImport;
+  const before = { places, life: pages.life() };
+  const pick = (mine, theirs) => (!theirs ? mine : mode === 'replace' ? theirs : store.merge(mine, theirs));
+  const life = { ...before.life };
+  for (const kind of ['tasks', 'goals', 'entries']) life[kind] = pick(life[kind], parts[kind]);
+  if ('budget' in parts) life.budget = mode === 'replace' ? parts.budget : life.budget ?? parts.budget;
+  const next = pick(places, parts.places);
   if (!commit(next)) return;
+  if (!pages.commit(life)) { commit(before.places); return; }
   for (const p of next) hidden.delete(p.category);
   saveHidden();
   closeSheets();
   render();
-  toast(`Import klaar. Je hebt nu ${next.length} ${next.length === 1 ? 'plek' : 'plekken'}.`, { label: 'Ongedaan maken', run: () => commit(before) });
-  if (map) {
+  toast(`Import klaar: ${describe(parts)}.`, { label: 'Ongedaan maken', run: () => { commit(before.places); pages.commit(before.life); } });
+  if (map && parts.places.length && document.body.dataset.view === 'kaart') {
     const bounds = new maplibregl.LngLatBounds();
     for (const p of next) bounds.extend([p.lng, p.lat]);
     map.fitBounds(bounds, { padding: { top: 120, bottom: 80, left: 60, right: 80 }, maxZoom: 15, duration: calm ? 0 : 800 });
   }
 }
-$('import-merge').addEventListener('click', () => pendingImport && finishImport(store.merge(places, pendingImport)));
-$('import-replace').addEventListener('click', () => pendingImport && finishImport(pendingImport));
+$('import-merge').addEventListener('click', () => pendingImport && finishImport('merge'));
+$('import-replace').addEventListener('click', () => pendingImport && finishImport('replace'));
 $('import-cancel').addEventListener('click', () => { pendingImport = null; showImportChoice(false); });
 
 // ---------- Kaart ----------
@@ -527,12 +555,13 @@ if (window.visualViewport) {
   visualViewport.addEventListener('scroll', fit);
 }
 // Staat de app in twee tabbladen open, dan nemen ze elkaars wijzigingen over.
-addEventListener('storage', () => { places = store.load(); render(); });
+addEventListener('storage', () => { places = store.load(); hidden = new Set(readHidden()); render(); pages.reload(); });
 
 const tick = () => { $('clock').textContent = new Date().toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }); };
 tick();
 setInterval(tick, 10000);
 
+const pages = initPages({ toast, trySave, openSheet, closeSheets, showTab });
 showTab('kaart');
 render();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);

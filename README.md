@@ -1,9 +1,9 @@
 # Life dashboard
 
-Mijn persoonlijke dashboard. Tabblad 1 is een kaart van Amsterdam; Vandaag, Doelen en Geld zijn nog leeg.
+Mijn persoonlijke dashboard. De tabbladen: een kaart van Amsterdam, taken voor vandaag, doelen en geld.
 
 ## Privacy
-- Plekken staan alleen in de browser op het eigen apparaat. Ze staan niet in deze code.
+- Plekken, taken, doelen en bedragen staan alleen in de browser op het eigen apparaat. Ze staan niet in deze code.
 - Zet nooit een exportbestand (`life-dashboard-….json`) op GitHub. `.gitignore` houdt die tegen bij git, maar niet als je bestanden met de hand uploadt.
 - De kaart wordt geladen bij OpenFreeMap. Die server ziet welk stukje kaart je bekijkt, maar niet je plekken, namen of notities.
 
@@ -11,6 +11,7 @@ Mijn persoonlijke dashboard. Tabblad 1 is een kaart van Amsterdam; Vandaag, Doel
 - `js/map-style.js`: kleuren en lagen van de kaart
 - `js/icons.js`: iconen, categorieën en hun kleuren
 - `js/app.js`: knoppen, panelen en legenda
+- `js/pages.js`: de tabbladen Vandaag, Doelen en Geld
 - `js/store.js`: opslaan, exporteren en importeren
 - `css/style.css`: vormgeving
 - `sw.js`: laat de app ook zonder internet openen
